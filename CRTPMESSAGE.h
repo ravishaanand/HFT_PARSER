@@ -173,13 +173,13 @@ public:
 
 class ExecMessage : public Message<ExecMessage> {
 private:
-    std::string out_msgtype = "\002";
+    static constexpr std::string_view out_msgtype = "\002";
     uint16_t out_msgsize = 40;
 
 public:
     ExecMessage() = default;
 
-    bool processMessage(void* buffer, uint32_t size);
+    std::string processMessage(void* buffer, uint32_t size);
     void setStockticker(char* ticker);
     void setPrice(double price);
     std::string onMessage();
@@ -189,13 +189,13 @@ public:
 
 class ReduceMessage : public Message<ReduceMessage> {
 private:
-    std::string out_msgtype = "\003";
+    static constexpr std::string_view out_msgtype = "\003";
     uint16_t out_msgsize = 32;
 
 public:
     ReduceMessage() = default;
 
-    bool processMessage(void* buffer, uint32_t size);
+    std::string processMessage(void* buffer, uint32_t size);
     void setStockticker(char* ticker);
     void setNewsize(uint32_t size);
     uint32_t getSize();
@@ -206,7 +206,7 @@ public:
 
 class ReplaceMessage : public Message<ReplaceMessage> {
 private:
-    std::string out_msgtype = "\004";
+    static constexpr std::string_view out_msgtype = "\004";
     uint16_t out_msgsize = 48;
     uint32_t old_orderrefno_;
     uint32_t new_orderrefno_;
@@ -214,7 +214,7 @@ private:
 public:
     ReplaceMessage() = default;
 
-    bool processMessage(void* buffer, uint32_t size);
+    std::string processMessage(void* buffer, uint32_t size);
     void setStockticker(char* ticker);
     std::string onMessage();
 
