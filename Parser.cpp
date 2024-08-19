@@ -19,14 +19,10 @@ void Parser::writeOrder(const std::string &stringToWrite)
     file << stringToWrite;
 }
 
-// template<typename E, typename T>
 template<typename T>
-void processOrder(boost::intrusive_ptr<T>& message,size_t len, uint8_t* data, size_t index, std::ofstream& file){
+void processOrder(T& message,size_t len, uint8_t* data, size_t index, std::ofstream& file){
     uint8_t* data1 = (uint8_t*)data;    
-    // std::string result = order.process(&data[index],len);
-    file << message->processMessage(data1,len);
-    // else
-    // std::cout<<order.getWriteString()<<'\n';   
+    file << message.processMessage(data1,len); 
 }
 
 
@@ -43,39 +39,23 @@ void Parser::onUDPPacket(void* buffer, size_t len)
     bool run = true;
     if (type == 'E')
     {
-        // ExecOrder order;
-        std::cout<< "this is line no 47";
-        boost::intrusive_ptr<ExecMessage> message(new ExecMessage());
+        ExecMessage message;
         processOrder<ExecMessage>(message, len, &data[index], index, file);
-        // processOrder<ExecMessage, ExecOrder>(order, len, data, index);
-
-    } else if(type == 'A')
+    }
+      else if(type == 'A')
      {
-        // AddOrder order;
-        std::cout<< "this is line no 55";
-        boost::intrusive_ptr<AddMessage> message(new AddMessage());
-        // std::string result = order.process(&data[index],len);
+        AddMessage message;
         processOrder<AddMessage>(message, len, &data[index], index, file);        
-        // processOrder<AddMessage, AddOrder>(order, len, data, index, file);
     }
       else if(type == 'X')
      {
-        //  ReduceOrder order;
-        std::cout<< "this is line no 63";
-        boost::intrusive_ptr<ReduceMessage> message(new ReduceMessage());
+        ReduceMessage message;
         processOrder<ReduceMessage>(message, len, &data[index], index, file);
-        //  processOrder<ReduceMessage, ReduceOrder>(order, len, data, index);
      } else if(type == 'R')
      {
-        //  ReplaceOrder order;
-        std::cout<< "this is line no 70";
-        boost::intrusive_ptr<ReplaceMessage> message(new ReplaceMessage());
+        ReplaceMessage message;
         processOrder<ReplaceMessage>(message, len, &data[index], index, file);
-        //  processOrder<ReplaceMessage, ReplaceOrder>(order, len, data, index);
      }    
-    //  } else {
-    //      run = false;
-    //  }
 }
 
 
