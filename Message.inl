@@ -1,6 +1,27 @@
 //#include "Message.h"
 #include <cassert>
 #include <boost/intrusive_ptr.hpp>
+
+
+#include <fmt/core.h>
+#include <fmt/format.h>
+
+inline std::string build_string(const std::string_view out_msgtype, uint16_t out_msgsize, 
+                         const std::string& stockticker_, uint32_t timestamp_, 
+                         uint32_t orderrefno_, const std::string& side_, 
+                         uint32_t size_, double price_) {
+    return fmt::format("{}{}{}{}{}{}{:>3}{:.2f}",
+                       out_msgtype, 
+                       out_msgsize, 
+                       stockticker_, 
+                       timestamp_, 
+                       orderrefno_, 
+                       side_, 
+                       size_, 
+                       price_);
+}
+
+
 template <size_t N>
 inline size_t ReadString(const void* buffer,char (&str)[N])
 {
@@ -31,18 +52,12 @@ inline std::string AddMessage::processMessage(void* buffer,uint32_t size)
     data += ReadBigEndian(data,_price);
     this->price_ = _price/10000;
     map1.emplace(this->getOrderefNumber(), this);   
-    std::stringstream string_builder;
-    string_builder << out_msgtype << out_msgsize << stockticker_ << timestamp_ << orderrefno_ << side_ << std::setw(3) << size_ << price_;
-    return string_builder.str();
+    return build_string(out_msgtype, out_msgsize, stockticker_, timestamp_ ,orderrefno_, side_, size_, price_);
 }
 
 inline std::string AddMessage::onMessage(){
     std::string out_msgtype = "\001";
-    std::stringstream string_builder;
-    std::cout<<out_msgtype << out_msgsize << stockticker_ << timestamp_ << orderrefno_ << size_ << price_<<std::endl;
-    // string_builder << out_msgtype << out_msgsize << stockticker_ << timestamp_ << orderrefno_ << side_ << std::setw(3) << size_ << price_;
-    string_builder << std::endl;
-    return string_builder.str(); 
+    return build_string(out_msgtype, out_msgsize, stockticker_, timestamp_ ,orderrefno_, side_, size_, price_);
 }
 
 inline char* AddMessage::getStockticker() {
@@ -68,12 +83,10 @@ inline std::string ExecMessage::processMessage(void* buffer,uint32_t size)
     data += ReadBigEndian(data,this->timestamp_);
     data += ReadBigEndian(data,this->orderrefno_);
     data += ReadBigEndian(data,this->size_);
-    std::stringstream string_builder;
-    string_builder << out_msgtype << out_msgsize << stockticker_ << timestamp_ << orderrefno_ << size_ << price_;
     if(map1.find(this->getOrderefNumber())==map1.end()){return "Order already exist";}
     this->setStockticker(map1[this->getOrderefNumber()]->getStockticker());
     this->setPrice(map1[this->getOrderefNumber()]->getPrice());
-    return string_builder.str();
+    return build_string(out_msgtype, out_msgsize, stockticker_, timestamp_ ,orderrefno_, side_, size_, price_);
 }
 inline void ExecMessage::setStockticker(char* stockticker)
 {
@@ -84,11 +97,7 @@ inline void ExecMessage::setPrice(double price)
     price_=price;
 }
 inline std::string ExecMessage::onMessage(){
-    std::stringstream string_builder;
-    std::cout<<out_msgtype << out_msgsize << stockticker_ << timestamp_ << orderrefno_ << size_ << price_;
-    string_builder << out_msgtype << out_msgsize << stockticker_ << timestamp_ << orderrefno_ << size_ << price_;
-    string_builder << std::endl;
-    return string_builder.str(); 
+    return build_string(out_msgtype, out_msgsize, stockticker_, timestamp_ ,orderrefno_, side_, size_, price_);
 }
 inline std::string ReduceMessage::processMessage(void* buffer,uint32_t size)
 {
@@ -103,13 +112,11 @@ inline std::string ReduceMessage::processMessage(void* buffer,uint32_t size)
     data += ReadBigEndian(data,this->timestamp_);
     data += ReadBigEndian(data,this->orderrefno_);
     data += ReadBigEndian(data,this->size_);
-    std::stringstream string_builder;
-    string_builder << out_msgtype << out_msgsize << stockticker_ << timestamp_ << orderrefno_ << newsize_ << price_;
      if(map1.find(this->getOrderefNumber())==map1.end()){return "Order ALready exist";}
     uint32_t new_size = map1[this->getOrderefNumber()]->getSize() - this->getSize();
     this->setNewSize(new_size);
     this->setStockticker(map1[this->getOrderefNumber()]->getStockticker());
-    return string_builder.str();
+    return build_string(out_msgtype, out_msgsize, stockticker_, timestamp_ ,orderrefno_, side_, size_, price_);
 }
 
 
@@ -121,10 +128,7 @@ inline void ReduceMessage::setStockticker(char* stockticker){
 inline void ReduceMessage::setNewsize(uint32_t newsize) {newsize_=newsize;}
 inline uint32_t ReduceMessage::getSize() {return size_;}
 inline std::string ReduceMessage::onMessage(){
-    std::stringstream string_builder;
-    string_builder << out_msgtype << out_msgsize << stockticker_ << timestamp_ << orderrefno_ << newsize_ << price_;
-    string_builder << std::endl;
-    return string_builder.str(); 
+    return build_string(out_msgtype, out_msgsize, stockticker_, timestamp_ ,orderrefno_, side_, size_, price_);
 }
 
 
@@ -145,15 +149,13 @@ inline std::string ReplaceMessage::processMessage(void* buffer,uint32_t size)
     uint32_t _price;
     data += ReadBigEndian(data,_price);
     this->price_ = _price/10000;
-    std::stringstream string_builder;
-    string_builder << out_msgtype << out_msgsize << stockticker_ << timestamp_ << old_orderrefno_ << new_orderrefno_ << size_ << price_;
     if(map1.find(this->getOrderefNumber())==map1.end()){return "Order Already Exists";}
 
     this->setStockticker(map1[this->getOrderefNumber()]->getStockticker());
 
     uint32_t newsize=0;
     map1[this->getOrderefNumber()]->setNewSize(newsize);
-    return string_builder.str();
+    return build_string(out_msgtype, out_msgsize, stockticker_, timestamp_ ,orderrefno_, side_, size_, price_);
 }
 
 inline void ReplaceMessage::setStockticker(char* stockticker){
@@ -163,8 +165,5 @@ inline void ReplaceMessage::setStockticker(char* stockticker){
 
 inline std::string ReplaceMessage::onMessage()
 {
-    std::stringstream string_builder;
-    string_builder << out_msgtype << out_msgsize << stockticker_ << timestamp_ << old_orderrefno_ << new_orderrefno_ << size_ << price_;
-    string_builder << std::endl;
-    return string_builder.str(); 
+    return build_string(out_msgtype, out_msgsize, stockticker_, timestamp_ ,orderrefno_, side_, size_, price_);
 }
