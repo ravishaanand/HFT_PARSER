@@ -26,7 +26,17 @@
 #include "endian.h"
 #include <atomic>
 #include <boost/intrusive_ptr.hpp>
+#include <arpa/inet.h>
 
+#include <arpa/inet.h>
+
+inline uint64_t htonll(uint64_t value) {
+#if __BYTE_ORDER == __LITTLE_ENDIAN
+    return (((uint64_t)htonl(value & 0xFFFFFFFFULL)) << 32) | htonl(value >> 32);
+#elif __BYTE_ORDER == __BIG_ENDIAN
+    return value;
+#endif
+}
 
 class IntrusiveRefCounted {
 private:
@@ -90,7 +100,6 @@ public:
 //     T* get() const { return ptr; }
 // };
 
-// CRTP Base Class
 template <typename Derived>
 class Message : public IntrusiveRefCounted {
 protected:
@@ -106,7 +115,7 @@ protected:
     double price_;
     std::unordered_map<uint32_t,Message<Derived>*> map1;
 public:
-    Message()=default;
+    Message()noexcept{};
 
     // Implement these in the derived class
     inline std::string processMessage(void* buffer, uint32_t size) {
@@ -148,22 +157,60 @@ public:
     virtual ~Message(){};
 };
 
+
+
+// struct PackedMessage {
+//     uint16_t msgType;
+//     uint16_t msgSize;
+//     char stockTicker[9];
+//     uint64_t timestamp;
+//     uint64_t orderRefNo;
+//     char side[2];
+//     uint32_t size;
+//     uint64_t price; // Price stored as an integer, divide by 10000 later if needed
+// } __attribute__((packed)); // Ensure no padding within the struct
+
+// template <typename Derived>
+// class Message : public IntrusiveRefCounted {
+// protected:
+//     PackedMessage packedMsg;
+//     uint32_t seqnumber_;
+//     uint16_t packetsize_;
+//     std::unordered_map<uint32_t, Message<Derived>*> map1;
+
+// public:
+//     Message() =  default;
+
+//     std::string processMessage(void* buffer, uint32_t size) {
+//         return static_cast<Derived*>(this)->processMessage(buffer, size);
+//     }
+
+
+//     uint32_t getOrderefNumber() const {
+//         return packedMsg.orderRefNo;
+//     }
+
+//     virtual ~Message() = default;
+// };
+
 // Derived Classes
 class AddMessage : public Message<AddMessage> {
 private:
-    static constexpr std::string_view out_msgtype = "\001";
+    static constexpr std::string_view out_msgtype = "001";
     uint16_t out_msgsize = 44;
 
 public:
-    AddMessage() = default;
+    AddMessage()noexcept{};
 
-    std::string processMessage(void* buffer, uint32_t size);
-    char* getStockticker();
-    double getPrice();
-    uint32_t getSize();
+     void processMessage(void* buffer, uint32_t size, std::ofstream& outputFile);
+    //std::string processMessage(void* buffer, uint32_t size);
+    // double getPrice();    
+    // char* getStockticker();
+
+    // uint32_t getSize();
     uint32_t getOrderefNumber();
-    void setNewSize(uint32_t);
-    std::string onMessage();
+    // void setNewSize(uint32_t);
+    // std::string onMessage();
 
     template <size_t N>
     friend size_t ReadString(const void* buffer, char (&str)[N]);
@@ -171,58 +218,58 @@ public:
     virtual ~AddMessage(){};
 };
 
-class ExecMessage : public Message<ExecMessage> {
-private:
-    static constexpr std::string_view out_msgtype = "\002";
-    uint16_t out_msgsize = 40;
+// class ExecMessage : public Message<ExecMessage> {
+// private:
+//     static constexpr std::string_view out_msgtype = "\002";
+//     uint16_t out_msgsize = 40;
 
-public:
-    ExecMessage() = default;
+// public:
+//     ExecMessage() = default;
 
-    std::string processMessage(void* buffer, uint32_t size);
-    void setStockticker(char* ticker);
-    void setPrice(double price);
-    std::string onMessage();
+//     std::string processMessage(void* buffer, uint32_t size);
+//     void setStockticker(char* ticker);
+//     void setPrice(double price);
+//     std::string onMessage();
 
-    virtual ~ExecMessage(){};
-};
+//     virtual ~ExecMessage(){};
+// };
 
-class ReduceMessage : public Message<ReduceMessage> {
-private:
-    static constexpr std::string_view out_msgtype = "\003";
-    uint16_t out_msgsize = 32;
+// class ReduceMessage : public Message<ReduceMessage> {
+// private:
+//     static constexpr std::string_view out_msgtype = "\003";
+//     uint16_t out_msgsize = 32;
 
-public:
-    ReduceMessage() = default;
+// public:
+//     ReduceMessage() = default;
 
-    std::string processMessage(void* buffer, uint32_t size);
-    void setStockticker(char* ticker);
-    void setNewsize(uint32_t size);
-    uint32_t getSize();
-    std::string onMessage();
+//     std::string processMessage(void* buffer, uint32_t size);
+//     void setStockticker(char* ticker);
+//     void setNewsize(uint32_t size);
+//     uint32_t getSize();
+//     std::string onMessage();
 
-    virtual ~ReduceMessage(){};
-};
+//     virtual ~ReduceMessage(){};
+// };
 
-class ReplaceMessage : public Message<ReplaceMessage> {
-private:
-    static constexpr std::string_view out_msgtype = "\004";
-    uint16_t out_msgsize = 48;
-    uint32_t old_orderrefno_;
-    uint32_t new_orderrefno_;
+// class ReplaceMessage : public Message<ReplaceMessage> {
+// private:
+//     static constexpr std::string_view out_msgtype = "\004";
+//     uint16_t out_msgsize = 48;
+//     uint32_t old_orderrefno_;
+//     uint32_t new_orderrefno_;
 
-public:
-    ReplaceMessage() = default;
+// public:
+//     ReplaceMessage() = default;
 
-    std::string processMessage(void* buffer, uint32_t size);
-    void setStockticker(char* ticker);
-    std::string onMessage();
+//     std::string processMessage(void* buffer, uint32_t size);
+//     void setStockticker(char* ticker);
+//     std::string onMessage();
 
-    template <size_t N>
-    friend size_t ReadString(const void* buffer, char (&str)[N]);
+//     template <size_t N>
+//     friend size_t ReadString(const void* buffer, char (&str)[N]);
 
-    virtual ~ReplaceMessage(){};
-};
+//     virtual ~ReplaceMessage(){};
+// };
 
 inline void intrusive_ptr_add_ref(const IntrusiveRefCounted* p) {
     p->add_ref();

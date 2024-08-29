@@ -1,7 +1,8 @@
 #pragma once
 
 #include <string>
-#include "CRTP.h"
+#include "CRTPMESSAGE.h"
+
 
 
 class Parser {
@@ -18,7 +19,17 @@ class Parser {
     // buf - points to a char buffer containing bytes from a single UDP packet.
     // len - length of the packet.
     
-    void onUDPPacket(void* buf, size_t len);
-    void writeOrder(const std::string &);
+    inline void onUDPPacket(const void* buf, size_t len){
+      size_t index = 0;
+   uint8_t* data = (uint8_t*)buf;
+
+    uint16_t packetsize_;
+    uint32_t seqnumber_;
+    index += ReadBigEndian(&data[index],packetsize_);
+    index += ReadBigEndian(&data[index],seqnumber_);
+     boost::intrusive_ptr<AddMessage> message(new AddMessage());
+        // std::string result = order.process(&data[index],len);
+         message->processMessage(&data[index], len, file);
+    }
     virtual ~Parser();
 };

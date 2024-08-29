@@ -1,12 +1,7 @@
 template<typename T>
 inline bool IsBigEndian(T& value)
 {
-     // We use a char array to inspect byte order
-    uint8_t bytes[sizeof(T)];
-    std::memcpy(bytes, &value, sizeof(T));
-    
-    // Check if the first byte is the most significant byte
-    return bytes[0] == (value >> (sizeof(T) - 1) * 8);
+     return false;
 }
 
 inline bool Endian::IsLittleEndian()
@@ -16,70 +11,125 @@ inline bool Endian::IsLittleEndian()
 
 template <typename T>
 typename std::enable_if<std::is_same_v<T, int8_t> || std::is_same_v<T, uint8_t>, size_t>::type
-ReadBigEndian(const void* buffer, T& value)
+inline ReadBigEndian(const void* buffer, T& value)
 {
     // Handle 8-bit integers
-    ((uint8_t*)&value)[0] = ((const uint8_t*)buffer)[0];
+    //((uint8_t*)&value)[0] = ((const uint8_t*)buffer)[0];
+    std::memcpy(&value, buffer, sizeof(value));
     return 1;
 }
 
 template <typename T>
 typename std::enable_if<std::is_same_v<T, int16_t> || std::is_same_v<T, uint16_t>, size_t>::type
-ReadBigEndian(const void* buffer, T& value)
+inline ReadBigEndian(const void* buffer, T& value)
 {
     // Handle 16-bit integers
-    if (IsBigEndian(value)) {
-        ((uint8_t*)&value)[0] = ((const uint8_t*)buffer)[0];
-        ((uint8_t*)&value)[1] = ((const uint8_t*)buffer)[1];
-    } else {
-        ((uint8_t*)&value)[0] = ((const uint8_t*)buffer)[1];
-        ((uint8_t*)&value)[1] = ((const uint8_t*)buffer)[0];
+    // if (IsBigEndian(value)) {
+    //     ((uint8_t*)&value)[0] = ((const uint8_t*)buffer)[0];
+    //     ((uint8_t*)&value)[1] = ((const uint8_t*)buffer)[1];
+    // } else {
+    //     ((uint8_t*)&value)[0] = ((const uint8_t*)buffer)[1];
+    //     ((uint8_t*)&value)[1] = ((const uint8_t*)buffer)[0];
+    // }
+
+    const uint8_t* byteBuffer = static_cast<const uint8_t*>(buffer);
+
+    if (IsBigEndian(value))
+    {
+        // Directly assign if the system is big-endian
+        std::memcpy(&value, buffer, sizeof(value));
     }
+    else
+    {
+        // Reverse the byte order for little-endian systems
+        value = (static_cast<uint16_t>(byteBuffer[1]) << 8) |
+                static_cast<uint16_t>(byteBuffer[0]);
+    }
+
     return 2;
 }
 
 template <typename T>
 typename std::enable_if<std::is_same_v<T, int32_t> || std::is_same_v<T, uint32_t>, size_t>::type
-ReadBigEndian(const void* buffer, T& value)
+inline ReadBigEndian(const void* buffer, T& value)
 {
     // Handle 32-bit integers
-    if (IsBigEndian(value)) {
-        ((uint8_t*)&value)[0] = ((const uint8_t*)buffer)[0];
-        ((uint8_t*)&value)[1] = ((const uint8_t*)buffer)[1];
-        ((uint8_t*)&value)[2] = ((const uint8_t*)buffer)[2];
-        ((uint8_t*)&value)[3] = ((const uint8_t*)buffer)[3];
-    } else {
-        ((uint8_t*)&value)[0] = ((const uint8_t*)buffer)[3];
-        ((uint8_t*)&value)[1] = ((const uint8_t*)buffer)[2];
-        ((uint8_t*)&value)[2] = ((const uint8_t*)buffer)[1];
-        ((uint8_t*)&value)[3] = ((const uint8_t*)buffer)[0];
+    // if (IsBigEndian(value)) {
+    //     ((uint8_t*)&value)[0] = ((const uint8_t*)buffer)[0];
+    //     ((uint8_t*)&value)[1] = ((const uint8_t*)buffer)[1];
+    //     ((uint8_t*)&value)[2] = ((const uint8_t*)buffer)[2];
+    //     ((uint8_t*)&value)[3] = ((const uint8_t*)buffer)[3];
+    // } else {
+    //     ((uint8_t*)&value)[0] = ((const uint8_t*)buffer)[3];
+    //     ((uint8_t*)&value)[1] = ((const uint8_t*)buffer)[2];
+    //     ((uint8_t*)&value)[2] = ((const uint8_t*)buffer)[1];
+    //     ((uint8_t*)&value)[3] = ((const uint8_t*)buffer)[0];
+    // }
+    static_assert(sizeof(T) == 4, "This function only supports 64-bit types.");
+
+    const uint8_t* byteBuffer = static_cast<const uint8_t*>(buffer);
+
+    if (IsBigEndian(value))
+    {
+        // Directly combine bytes if the system is big-endian
+        std::memcpy(&value, buffer, sizeof(value));
     }
+    else
+    {
+        // Reverse byte order for little-endian systems
+        value = (static_cast<uint32_t>(byteBuffer[3]) << 24) |
+                (static_cast<uint32_t>(byteBuffer[2]) << 16) |
+                (static_cast<uint32_t>(byteBuffer[1]) << 8)  |
+                (static_cast<uint32_t>(byteBuffer[0]));
+    }
+
     return 4; 
 }
 
 template <typename T>
 typename std::enable_if<std::is_same_v<T, int64_t> || std::is_same_v<T, uint64_t>, size_t>::type
-ReadBigEndian(const void* buffer, T& value)
+inline ReadBigEndian(const void* buffer, T& value)
 {
     // Handle 64-bit integers
-    if (IsBigEndian(value)) {
-        ((uint8_t*)&value)[0] = ((const uint8_t*)buffer)[0];
-        ((uint8_t*)&value)[1] = ((const uint8_t*)buffer)[1];
-        ((uint8_t*)&value)[2] = ((const uint8_t*)buffer)[2];
-        ((uint8_t*)&value)[3] = ((const uint8_t*)buffer)[3];
-        ((uint8_t*)&value)[4] = ((const uint8_t*)buffer)[4];
-        ((uint8_t*)&value)[5] = ((const uint8_t*)buffer)[5];
-        ((uint8_t*)&value)[6] = ((const uint8_t*)buffer)[6];
-        ((uint8_t*)&value)[7] = ((const uint8_t*)buffer)[7];
-    } else {
-        ((uint8_t*)&value)[0] = ((const uint8_t*)buffer)[7];
-        ((uint8_t*)&value)[1] = ((const uint8_t*)buffer)[6];
-        ((uint8_t*)&value)[2] = ((const uint8_t*)buffer)[5];
-        ((uint8_t*)&value)[3] = ((const uint8_t*)buffer)[4];
-        ((uint8_t*)&value)[4] = ((const uint8_t*)buffer)[3];
-        ((uint8_t*)&value)[5] = ((const uint8_t*)buffer)[2];
-        ((uint8_t*)&value)[6] = ((const uint8_t*)buffer)[1];
-        ((uint8_t*)&value)[7] = ((const uint8_t*)buffer)[0];
+    // if (IsBigEndian(value)) {
+    //     ((uint8_t*)&value)[0] = ((const uint8_t*)buffer)[0];
+    //     ((uint8_t*)&value)[1] = ((const uint8_t*)buffer)[1];
+    //     ((uint8_t*)&value)[2] = ((const uint8_t*)buffer)[2];
+    //     ((uint8_t*)&value)[3] = ((const uint8_t*)buffer)[3];
+    //     ((uint8_t*)&value)[4] = ((const uint8_t*)buffer)[4];
+    //     ((uint8_t*)&value)[5] = ((const uint8_t*)buffer)[5];
+    //     ((uint8_t*)&value)[6] = ((const uint8_t*)buffer)[6];
+    //     ((uint8_t*)&value)[7] = ((const uint8_t*)buffer)[7];
+    // } else {
+    //     ((uint8_t*)&value)[0] = ((const uint8_t*)buffer)[7];
+    //     ((uint8_t*)&value)[1] = ((const uint8_t*)buffer)[6];
+    //     ((uint8_t*)&value)[2] = ((const uint8_t*)buffer)[5];
+    //     ((uint8_t*)&value)[3] = ((const uint8_t*)buffer)[4];
+    //     ((uint8_t*)&value)[4] = ((const uint8_t*)buffer)[3];
+    //     ((uint8_t*)&value)[5] = ((const uint8_t*)buffer)[2];
+    //     ((uint8_t*)&value)[6] = ((const uint8_t*)buffer)[1];
+    //     ((uint8_t*)&value)[7] = ((const uint8_t*)buffer)[0];
+    // }
+    static_assert(sizeof(T) == 8, "This function only supports 64-bit types.");
+
+    const uint8_t* byteBuffer = static_cast<const uint8_t*>(buffer);
+
+    if (IsBigEndian(value))
+    {
+        // Directly combine bytes if the system is big-endian
+        std::memcpy(&value, buffer, sizeof(value));
+    }
+    else
+    {
+        // Reverse byte order for little-endian systems
+        value = (static_cast<uint64_t>(byteBuffer[7]) << 56) |
+                (static_cast<uint64_t>(byteBuffer[6]) << 48) |
+                (static_cast<uint64_t>(byteBuffer[5]) << 40) |
+                (static_cast<uint64_t>(byteBuffer[4]) << 32) |
+                (static_cast<uint64_t>(byteBuffer[3]) << 24) |
+                (static_cast<uint64_t>(byteBuffer[2]) << 16) |
+                (static_cast<uint64_t>(byteBuffer[1]) << 8)  |
+                (static_cast<uint64_t>(byteBuffer[0]));
     }
     return 8;
 }
