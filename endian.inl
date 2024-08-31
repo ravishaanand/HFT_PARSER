@@ -65,25 +65,41 @@ inline ReadBigEndian(const void* buffer, T& value)
     //     ((uint8_t*)&value)[2] = ((const uint8_t*)buffer)[1];
     //     ((uint8_t*)&value)[3] = ((const uint8_t*)buffer)[0];
     // }
-    static_assert(sizeof(T) == 4, "This function only supports 64-bit types.");
+    // static_assert(sizeof(T) == 4, "This function only supports 64-bit types.");
 
-    const uint8_t* byteBuffer = static_cast<const uint8_t*>(buffer);
+    // const uint8_t* byteBuffer = static_cast<const uint8_t*>(buffer);
 
+    // if (IsBigEndian(value))
+    // {
+    //     // Directly combine bytes if the system is big-endian
+    //     std::memcpy(&value, buffer, sizeof(value));
+    // }
+    // else
+    // {
+    //     // Reverse byte order for little-endian systems
+    //     value = (static_cast<uint32_t>(byteBuffer[3]) << 24) |
+    //             (static_cast<uint32_t>(byteBuffer[2]) << 16) |
+    //             (static_cast<uint32_t>(byteBuffer[1]) << 8)  |
+    //             (static_cast<uint32_t>(byteBuffer[0]));
+    // }
+
+    // return 4; 
     if (IsBigEndian(value))
     {
-        // Directly combine bytes if the system is big-endian
-        std::memcpy(&value, buffer, sizeof(value));
+        ((uint8_t*)&value)[0] = ((const uint8_t*)buffer)[0];
+        ((uint8_t*)&value)[1] = ((const uint8_t*)buffer)[1];
+        ((uint8_t*)&value)[2] = ((const uint8_t*)buffer)[2];
+        ((uint8_t*)&value)[3] = ((const uint8_t*)buffer)[3];
     }
     else
     {
-        // Reverse byte order for little-endian systems
-        value = (static_cast<uint32_t>(byteBuffer[3]) << 24) |
-                (static_cast<uint32_t>(byteBuffer[2]) << 16) |
-                (static_cast<uint32_t>(byteBuffer[1]) << 8)  |
-                (static_cast<uint32_t>(byteBuffer[0]));
+        ((uint8_t*)&value)[0] = ((const uint8_t*)buffer)[3];
+        ((uint8_t*)&value)[1] = ((const uint8_t*)buffer)[2];
+        ((uint8_t*)&value)[2] = ((const uint8_t*)buffer)[1];
+        ((uint8_t*)&value)[3] = ((const uint8_t*)buffer)[0];
     }
 
-    return 4; 
+    return 4;
 }
 
 template <typename T>

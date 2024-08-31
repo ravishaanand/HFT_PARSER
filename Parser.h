@@ -19,7 +19,7 @@ class Parser {
     // buf - points to a char buffer containing bytes from a single UDP packet.
     // len - length of the packet.
     
-    inline void onUDPPacket(const void* buf, size_t len){
+    inline uint32_t onUDPPacket(const void* buf, size_t len){
       size_t index = 0;
    uint8_t* data = (uint8_t*)buf;
 
@@ -30,6 +30,7 @@ class Parser {
      boost::intrusive_ptr<AddMessage> message(new AddMessage());
         // std::string result = order.process(&data[index],len);
          message->processMessage(&data[index], len, file);
+         return seqnumber_;
     }
     virtual ~Parser();
 };

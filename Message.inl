@@ -1,7 +1,7 @@
 //#include "Message.h"
 #include <cassert>
 #include <boost/intrusive_ptr.hpp>
-#include <x86intrin.h> // For __rdtsc on GCC/Clang/ICC
+//#include <x86intrin.h> // For __rdtsc on GCC/Clang/ICC
 #include <fmt/core.h>
 #include <fmt/format.h>
 #include "utility.h"
@@ -113,6 +113,7 @@ inline void AddMessage::processMessage(void* buffer,uint32_t size, std::ofstream
     uint32_t _price;
     data += ReadBigEndian(data,_price);
     this->price_ = _price/10000;
+
     map1.emplace(this->orderrefno_, this);
     // uint64_t latency = end1 - start1;
     // constexpr  double cycles_per_second = 3.5e9; // For a 3.5 GHz CPU

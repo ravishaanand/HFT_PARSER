@@ -30,13 +30,13 @@
 
 #include <arpa/inet.h>
 
-inline uint64_t htonll(uint64_t value) {
-#if __BYTE_ORDER == __LITTLE_ENDIAN
-    return (((uint64_t)htonl(value & 0xFFFFFFFFULL)) << 32) | htonl(value >> 32);
-#elif __BYTE_ORDER == __BIG_ENDIAN
-    return value;
-#endif
-}
+// inline uint64_t htonll(uint64_t value) {
+// #if __BYTE_ORDER == __LITTLE_ENDIAN
+//     return (((uint64_t)htonl(value & 0xFFFFFFFFULL)) << 32) | htonl(value >> 32);
+// #elif __BYTE_ORDER == __BIG_ENDIAN
+//     return value;
+// #endif
+// }
 
 class IntrusiveRefCounted {
 private:
