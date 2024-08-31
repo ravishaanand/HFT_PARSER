@@ -152,17 +152,68 @@ private:
     std::shared_ptr<ExchangeConnection<NSE, UDPProtocol>> connection_;
 };
 
+// class Receiver
+// {
+// public:
+//     Receiver(boost::asio::io_context& io_context, const std::string& host, const std::string& port)
+//         : connection_(std::make_shared<ExchangeConnection<NSE, UDPProtocol>>(io_context, host, port))
+//     {
+//         connection_->start();
+//     }
+
+// private:
+//     std::shared_ptr<ExchangeConnection<NSE, UDPProtocol>> connection_;
+// };
+
+
 class Receiver
 {
 public:
     Receiver(boost::asio::io_context& io_context, const std::string& host, const std::string& port)
-        : connection_(std::make_shared<ExchangeConnection<NSE, UDPProtocol>>(io_context, host, port))
+        : io_context_(io_context), socket_(io_context)
     {
-        connection_->start();
+        // Resolve the host and port for UDP
+        boost::asio::ip::udp::resolver resolver(io_context_);
+        boost::asio::ip::udp::resolver::results_type endpoints = resolver.resolve(boost::asio::ip::udp::v4(), host, port);
+        udp_endpoint_ = *endpoints.begin();
+
+        // Open the UDP socket
+        socket_.open(boost::asio::ip::udp::v4());
+
+        // Bind the socket to the endpoint
+        socket_.bind(udp_endpoint_);
+
+        // Start listening for incoming messages
+        doReceive();
     }
 
 private:
-    std::shared_ptr<ExchangeConnection<NSE, UDPProtocol>> connection_;
+    void doReceive()
+    {
+        socket_.async_receive_from(
+            boost::asio::buffer(data_, max_length), udp_endpoint_,
+            [this](const boost::system::error_code& ec, std::size_t length) {
+                if (!ec)
+                {
+                    // Process the received data
+                    std::cout.write(data_, length);
+                    std::cout << std::endl;
+
+                    // Continue listening for more messages
+                    doReceive();
+                }
+                else
+                {
+                    std::cerr << "UDP Receive error: " << ec.message() << std::endl;
+                }
+            });
+    }
+
+    boost::asio::io_context& io_context_;
+    boost::asio::ip::udp::socket socket_;
+    boost::asio::ip::udp::endpoint udp_endpoint_;
+    enum { max_length = 1024 };
+    char data_[max_length];
 };
 
 int main(int argc, char* argv[])
