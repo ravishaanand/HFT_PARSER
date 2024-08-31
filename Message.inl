@@ -113,13 +113,8 @@ inline void AddMessage::processMessage(void* buffer,uint32_t size, std::ofstream
     uint32_t _price;
     data += ReadBigEndian(data,_price);
     this->price_ = _price/10000;
-    map1.emplace(this->orderrefno_, this);
-    // uint64_t latency = end1 - start1;
-    // constexpr  double cycles_per_second = 3.5e9; // For a 3.5 GHz CPU
-    // const double time_in_seconds = static_cast<double>(latency) / cycles_per_second;
-    // const double time_in_nanoseconds = time_in_seconds * 1e9;
-    // std::cout<< "TIme taken: "<< time_in_nanoseconds/1000<<'\n';
-    // Copy each field into the buffer in sequence
+    // map1.emplace(this->orderrefno_, this);
+    this->map1->push_back(this);
     size_t offset = 0;
     char bufferToWrite[44] = {0};
     // Copy the message type (out_msgtype)

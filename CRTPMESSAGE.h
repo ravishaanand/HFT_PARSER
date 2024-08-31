@@ -27,7 +27,9 @@
 #include <atomic>
 #include <boost/intrusive_ptr.hpp>
 #include <arpa/inet.h>
-
+#include <boost/interprocess/containers/stable_vector.hpp>
+#include <boost/interprocess/managed_shared_memory.hpp>
+#include <boost/interprocess/allocators/allocator.hpp>
 #include <arpa/inet.h>
 
 inline uint64_t htonll(uint64_t value) {
@@ -99,6 +101,8 @@ public:
 //     T& operator*() const { return *ptr; }
 //     T* get() const { return ptr; }
 // };
+namespace bip = boost::interprocess;
+
 
 template <typename Derived>
 class Message : public IntrusiveRefCounted {
@@ -113,9 +117,16 @@ protected:
     uint32_t newsize_;
     char stockticker_[9];
     double price_;
-    std::unordered_map<uint32_t,Message<Derived>*> map1;
+    // std::unordered_map<uint32_t,Message<Derived>*> map1;
+    typedef bip::allocator<Message<Derived>*, bip::managed_shared_memory::segment_manager> ShmemAllocator;
+    // Define stable_vector using the shared memory allocator
+    typedef bip::stable_vector<Message<Derived>*, ShmemAllocator> StableVector;
+    StableVector* map1;
+
 public:
-    Message()noexcept{};
+    Message(bip::managed_shared_memory& segment) 
+        : map1(segment.find_or_construct<StableVector>("Map1")(segment.get_segment_manager())) {
+    }
 
     // Implement these in the derived class
     inline std::string processMessage(void* buffer, uint32_t size) {
@@ -200,7 +211,8 @@ private:
     uint16_t out_msgsize = 44;
 
 public:
-    AddMessage()noexcept{};
+    // Forward the segment to the base class constructor
+    AddMessage(bip::managed_shared_memory& segment) : Message<AddMessage>(segment) {}
 
      void processMessage(void* buffer, uint32_t size, std::ofstream& outputFile);
     //std::string processMessage(void* buffer, uint32_t size);
