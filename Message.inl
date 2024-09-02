@@ -7,6 +7,13 @@
 #include "utility.h"
 
 
+ extern "C" int execute_momentum_strategy(
+    double* bids, int bid_size, double* asks, int ask_size,
+    double* bid_volumes, int bid_vol_size, double* ask_volumes, int ask_vol_size,
+    double last_order_price, double threshold,
+    double* price, double* volume
+);
+
 inline std::string build_string(const std::string_view out_msgtype, const uint16_t out_msgsize, 
                          const std::string_view& stockticker_, const uint32_t timestamp_, 
                          const uint32_t orderrefno_, const std::string& side_, 
@@ -115,6 +122,9 @@ inline void AddMessage::processMessage(void* buffer,uint32_t size, std::ofstream
     this->price_ = _price/10000;
     // map1.emplace(this->orderrefno_, this);
     this->map1->push_back(this);
+
+   
+
     size_t offset = 0;
     char bufferToWrite[44] = {0};
     // Copy the message type (out_msgtype)
