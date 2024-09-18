@@ -16,7 +16,7 @@
 #include <fstream>
 #include <istream>
 #include <filesystem>
-
+#include "chunkedorderbook.h"
 #include <fcntl.h>
 #include <unistd.h>
 #include <arpa/inet.h>
@@ -73,14 +73,12 @@ protected:
     double price_;
     // std::unordered_map<uint32_t,Message<Derived>*> map1;
     typedef bip::allocator<Message<Derived>*, bip::managed_shared_memory::segment_manager> ShmemAllocator;
-    // Define stable_vector using the shared memory allocator
-    typedef bip::stable_vector<Message<Derived>*, ShmemAllocator> StableVector;
-    StableVector* map1;
+    ChunkedOrderBook* orderBook; // Shared memory order book pointer
+
 
 public:
     Message(bip::managed_shared_memory& segment) 
-        : map1(segment.find_or_construct<StableVector>("Map1")(segment.get_segment_manager())) {
-    }
+        : orderBook(segment.find_or_construct<ChunkedOrderBook>("OrderBook")(segment)) {}
 
     // Implement these in the derived class
     inline std::string processMessage(void* buffer, uint32_t size) {
@@ -137,7 +135,7 @@ public:
     // Forward the segment to the base class constructor
     AddMessage(bip::managed_shared_memory& segment) : Message<AddMessage>(segment) {}
 
-     void processMessage(void* buffer, uint32_t size, std::ofstream& outputFile);
+    void processMessage(void* buffer, uint32_t size, std::ofstream& outputFile);
     uint32_t getOrderefNumber();
     template <size_t N>
     friend size_t ReadString(const void* buffer, char (&str)[N]);
@@ -168,7 +166,6 @@ private:
     uint16_t out_msgsize = 32;
 
 public:
-    ReduceMessage() = default;
     ReduceMessage(bip::managed_shared_memory& segment) : Message<ReduceMessage>(segment) {}
 
     std::string processMessage(void* buffer, uint32_t size, std::ofstream& outputFile);
@@ -187,7 +184,8 @@ private:
     uint32_t new_orderrefno_;
 
 public:
-    ReplaceMessage() = default;
+    ReplaceMessage(bip::managed_shared_memory& segment) : Message<ReplaceMessage>(segment) {}
+
 
     std::string processMessage(void* buffer, uint32_t size, std::ofstream& outputFile);
     void setStockticker(char* ticker);

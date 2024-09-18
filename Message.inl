@@ -66,68 +66,46 @@ inline size_t ReadString(const void* buffer,char (&str)[N])
 }
 
 
-
-
-inline void AddMessage::processMessage(void* buffer,uint32_t size, std::ofstream& outputFile)
-{
-    // assert((size == 40) && "Invalid size of the message type 'A'");
-     
-
-    // if (size != 40)
-    // return false;
-
-    const uint8_t* data =  static_cast<uint8_t*>(buffer);
-    this->msgtype_ = *data++;      
-    data+=4; //avoid padding 
-    data += ReadBigEndian(data,this->timestamp_);
-    data+=4;
-    data += ReadBigEndian(data,this->orderrefno_); //16777216
-    data += ReadString(data,side_);// B
-    data += ReadBigEndian(data,this->size_);       // 16777216
-    data += ReadString(data,stockticker_);                         //SPY
-    data+=8;
+void AddMessage::processMessage(void* buffer, uint32_t size, std::ofstream& outputFile) {
+    const uint8_t* data = static_cast<uint8_t*>(buffer);
+    this->msgtype_ = *data++;
+    data += 4; // Skip padding
+    data += ReadBigEndian(data, this->timestamp_);
+    data += 4;
+    data += ReadBigEndian(data, this->orderrefno_);
+    data += ReadString(data, side_);
+    data += ReadBigEndian(data, this->size_);
+    data += ReadString(data, stockticker_);
+    data += 8;
     uint32_t _price;
-    data += ReadBigEndian(data,_price);
-    this->price_ = _price/10000;
-    // map1.emplace(this->orderrefno_, this);
-    this->map1->push_back(this);
+    data += ReadBigEndian(data, _price);
+    this->price_ = _price / 10000;
 
-   
-  build_string(out_msgtype, out_msgsize, stockticker_, timestamp_ ,orderrefno_, side_, size_, price_, outputFile);
-    
+    // Add the order to the shared memory order book
+    orderBook->addOrder(this->packetsize_, this->seqnumber_, this->msgtype_, this->timestamp_, this->orderrefno_, this->side_, this->size_, this->newsize_, this->stockticker_, this->price_);
+    build_string(out_msgtype, out_msgsize, stockticker_, timestamp_, orderrefno_, side_, size_, price_, outputFile);
 }
 
 
 
 
-inline std::string ExecMessage::processMessage(void* buffer,uint32_t size, std::ofstream& outputFile)
-{
-    // assert((size == 27) && "Invalid size of the message type 'E'");
 
-    // if (size != 27)
-    // return false;
-    const uint8_t* data =  static_cast<uint8_t*>(buffer);
-    this->msgtype_ = *data++;      
-    data+=4; //avoid padding 
-    data += ReadBigEndian(data,this->timestamp_);
-    data += ReadBigEndian(data,this->orderrefno_); //16777216
-    data += ReadBigEndian(data,this->size_);       // 16777216
-    
-    uint32_t _price;
-    data += ReadBigEndian(data,_price);
-    this->price_ = _price/10000;
-    // map1.emplace(this->orderrefno_, this);
-    this->map1->push_back(this);
+inline std::string ExecMessage::processMessage(void* buffer, uint32_t size, std::ofstream& outputFile) {
+        const uint8_t* data = static_cast<uint8_t*>(buffer);
+        this->msgtype_ = *data++;
+        data += 4; // Skip padding
+        data += ReadBigEndian(data, this->timestamp_);
+        data += ReadBigEndian(data, this->orderrefno_);
+        data += ReadBigEndian(data, this->size_);
+        uint32_t _price;
+        data += ReadBigEndian(data, _price);
+        this->price_ = _price / 10000;
 
-
-    data += ReadBigEndian(data,this->timestamp_);
-    data += ReadBigEndian(data,this->orderrefno_);
-    data += ReadBigEndian(data,this->size_);
-    if(this->map1.find(this->getOrderefNumber())==this->map1.end()){return "Order already exist";}
-    this->setStockticker(map1[this->getOrderefNumber()]->getStockticker());
-    this->setPrice(map1[this->getOrderefNumber()]->getPrice());
-    build_string(out_msgtype, out_msgsize, stockticker_, timestamp_ ,orderrefno_, side_, size_, price_, outputFile);
-}
+        // Remove the order from the shared memory order book
+        orderBook->removeOrder(this->orderrefno_, this->price_, this->side_);
+        build_string(out_msgtype, out_msgsize, stockticker_, timestamp_, orderrefno_, side_, size_, price_, outputFile);
+        return "Execution complete";
+    }
 // inline void ExecMessage::setStockticker(char* stockticker)
 // {
 //    std::memcpy(stockticker_, stockticker, std::strlen(stockticker) + 1);
@@ -138,25 +116,20 @@ inline std::string ExecMessage::processMessage(void* buffer,uint32_t size, std::
 // }
 
 
-inline std::string ReduceMessage::processMessage(void* buffer,uint32_t size)
-{
-    // assert((size == 27) && "Invalid size of the message type 'X'");
+inline std::string ReduceMessage::processMessage(void* buffer, uint32_t size, std::ofstream& outputFile) {
+        const uint8_t* data = static_cast<uint8_t*>(buffer);
+        this->msgtype_ = *data++;
+        data += 4; // Skip padding
+        data += ReadBigEndian(data, this->timestamp_);
+        data += ReadBigEndian(data, this->orderrefno_);
+        data += ReadBigEndian(data, this->size_);
 
-    // if (size != 27)
-    // return false;
-
-    uint8_t* data = (uint8_t*)buffer;
-    this->msgtype_ = *data++;
-    data+=4; //avoid padding 
-    data += ReadBigEndian(data,this->timestamp_);
-    data += ReadBigEndian(data,this->orderrefno_);
-    data += ReadBigEndian(data,this->size_);
-     if(map1.find(this->getOrderefNumber())==map1.end()){return "Order ALready exist";}
-    uint32_t new_size = map1[this->getOrderefNumber()]->getSize() - this->getSize();
-    this->setNewSize(new_size);
-    this->setStockticker(map1[this->getOrderefNumber()]->getStockticker());
-    return build_string(out_msgtype, out_msgsize, stockticker_, timestamp_ ,orderrefno_, side_, size_, price_);
-}
+        // Modify the order in the shared memory order book
+        uint32_t newSize = this->size_; // Example size reduction logic
+        orderBook->modifyOrder(this->orderrefno_, this->price_, newSize, this->side_);
+        build_string(out_msgtype, out_msgsize, stockticker_, timestamp_, orderrefno_, side_, size_, price_, outputFile);
+        return "Order reduced";
+    }
 
 
 // inline void ReduceMessage::setStockticker(char* stockticker){
@@ -171,31 +144,24 @@ inline std::string ReduceMessage::processMessage(void* buffer,uint32_t size)
 // }
 
 
-inline std::string ReplaceMessage::processMessage(void* buffer,uint32_t size)
-{
-    // assert((size == 39) && "Invalid size of the message type 'A'");
+inline std::string ReplaceMessage::processMessage(void* buffer, uint32_t size, std::ofstream& outputFile) {
+        const uint8_t* data = static_cast<uint8_t*>(buffer);
+        this->msgtype_ = *data++;
+        data += 4; // Skip padding
+        data += ReadBigEndian(data, this->timestamp_);
+        data += ReadBigEndian(data, this->old_orderrefno_);
+        data += ReadBigEndian(data, this->new_orderrefno_);
+        data += ReadBigEndian(data, this->size_);
+        uint32_t _price;
+        data += ReadBigEndian(data, _price);
+        this->price_ = _price / 10000;
 
-    // if (size != 39)
-    // return false;
-
-    uint8_t* data = (uint8_t*)buffer;
-    this->msgtype_ = *data++;
-    data+=4; //avoid padding 
-    data += ReadBigEndian(data,this->timestamp_);
-    data += ReadBigEndian(data,this->old_orderrefno_);
-    data += ReadBigEndian(data,this->new_orderrefno_);
-    data += ReadBigEndian(data,this->size_);
-    uint32_t _price;
-    data += ReadBigEndian(data,_price);
-    this->price_ = _price/10000;
-    if(map1.find(this->getOrderefNumber())==map1.end()){return "Order Already Exists";}
-
-    this->setStockticker(map1[this->getOrderefNumber()]->getStockticker());
-
-    uint32_t newsize=0;
-    map1[this->getOrderefNumber()]->setNewSize(newsize);
-    return build_string(out_msgtype, out_msgsize, stockticker_, timestamp_ ,orderrefno_, side_, size_, price_);
-}
+        // Replace logic: remove the old order and add the new order
+        orderBook->removeOrder(this->old_orderrefno_, this->price_, this->side_);
+        orderBook->addOrder(this->packetsize_, this->seqnumber_, this->msgtype_, this->timestamp_, this->orderrefno_, this->side_, this->size_, this->newsize_, this->stockticker_, this->price_);
+        build_string(out_msgtype, out_msgsize, stockticker_, timestamp_, orderrefno_, side_, size_, price_, outputFile);
+        return "Order replaced";
+    }
 
 // inline void ReplaceMessage::setStockticker(char* stockticker){
 //     strcpy(stockticker_,stockticker);
