@@ -30,54 +30,7 @@ constexpr inline void processOrder(boost::intrusive_ptr<T>& message,size_t len, 
 }
 
 
-//  inline void Parser::onUDPPacket(const void* buffer, const size_t len)
-// {
-//    size_t index = 0;
-//    uint8_t* data = (uint8_t*)buffer;
 
-//     uint16_t packetsize_;
-//     uint32_t seqnumber_;
-//     index += ReadBigEndian(&data[index],packetsize_);
-//     index += ReadBigEndian(&data[index],seqnumber_);
-//     // char type=data[index];
-//     // bool run = true;
-//     // if (type == 'E')
-//     // {
-//     //     // ExecOrder order;
-//     //     std::cout<< "this is line no 47";
-//     //     boost::intrusive_ptr<ExecMessage> message(new ExecMessage());
-//     //     processOrder<ExecMessage>(message, len, &data[index], index, file);
-//     //     // processOrder<ExecMessage, ExecOrder>(order, len, data, index);
-
-//     // } else if(type == 'A')
-//      //{
-//         // AddOrder order;
-//         // std::cout<< "this is line no 55";
-//         boost::intrusive_ptr<AddMessage> message(new AddMessage());
-//         // std::string result = order.process(&data[index],len);
-//          message->processMessage(&data[index], len, file);
-//         //processOrder<AddMessage>(message, len, &data[index], index, file);    
-//         // processOrder<AddMessage, AddOrder>(order, len, data, index, file);
-//    // }
-//     //   else if(type == 'X')
-//     //  {
-//     //     //  ReduceOrder order;
-//     //     std::cout<< "this is line no 63";
-//     //     boost::intrusive_ptr<ReduceMessage> message(new ReduceMessage());
-//     //     processOrder<ReduceMessage>(message, len, &data[index], index, file);
-//     //     //  processOrder<ReduceMessage, ReduceOrder>(order, len, data, index);
-//     //  } else if(type == 'R')
-//     //  {
-//     //     //  ReplaceOrder order;
-//     //     std::cout<< "this is line no 70";
-//     //     boost::intrusive_ptr<ReplaceMessage> message(new ReplaceMessage());
-//     //     processOrder<ReplaceMessage>(message, len, &data[index], index, file);
-//     //     //  processOrder<ReplaceMessage, ReplaceOrder>(order, len, data, index);
-//     //  }    
-//     //  } else {
-//     //      run = false;
-//     //  }
-// }
 
 
 Parser::~Parser(){

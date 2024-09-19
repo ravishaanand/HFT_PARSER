@@ -138,7 +138,7 @@ inline std::string ExecMessage::processMessage(void* buffer,uint32_t size, std::
 // }
 
 
-inline std::string ReduceMessage::processMessage(void* buffer,uint32_t size)
+inline std::string ReduceMessage::processMessage(void* buffer,uint32_t size,std::ofstream& outputFile)
 {
     // assert((size == 27) && "Invalid size of the message type 'X'");
 
@@ -171,7 +171,7 @@ inline std::string ReduceMessage::processMessage(void* buffer,uint32_t size)
 // }
 
 
-inline std::string ReplaceMessage::processMessage(void* buffer,uint32_t size)
+inline std::string ReplaceMessage::processMessage(void* buffer,uint32_t size, std::ofstream& outputFile)
 {
     // assert((size == 39) && "Invalid size of the message type 'A'");
 

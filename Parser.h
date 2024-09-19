@@ -53,7 +53,7 @@ class Parser {
         run = false;
     }
 
-    boost::intrusive_ptr<AddMessage> message(new AddMessage(segment));
+    //boost::intrusive_ptr<AddMessage> message(new AddMessage(segment));
     //  boost::intrusive_ptr<AddMessage> message(new AddMessage());
     // std::string result = order.process(&data[index],len);
     

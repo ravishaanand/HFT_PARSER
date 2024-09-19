@@ -188,6 +188,7 @@ private:
 
 public:
     ReplaceMessage() = default;
+    ReplaceMessage(bip::managed_shared_memory& segment) : Message<ReplaceMessage>(segment) {}
 
     std::string processMessage(void* buffer, uint32_t size, std::ofstream& outputFile);
     void setStockticker(char* ticker);
