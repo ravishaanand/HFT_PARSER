@@ -5,7 +5,8 @@
 #include <fmt/core.h>
 #include <fmt/format.h>
 #include "utility.h"
-
+#include "symbol.h"
+#include "order_book.h"
 
  extern "C" int execute_momentum_strategy(
     double* bids, int bid_size, double* asks, int ask_size,
@@ -45,7 +46,7 @@ inline void build_string(const std::string_view out_msgtype, const uint16_t out_
     // Copy the size
     std::memcpy(bufferToWrite + offset, &size_, sizeof(size_));
     offset += sizeof(size_);
-
+ 
     // Convert the price to the appropriate format and copy it
     double formattedPrice = price_;
     std::memcpy(bufferToWrite + offset, &formattedPrice, sizeof(formattedPrice));
@@ -64,9 +65,99 @@ inline size_t ReadString(const void* buffer,char (&str)[N])
     str[N-1]=0;
     return N-1;
 }
+typedef std::vector<Symbol*> Symbols;
+Symbols _symbols;
+typedef std::vector<OrderBook*> OrderBooks;
+    
+
+void AddOrderBook(const Symbol& symbol)
+{
+    assert(((symbol.Id < _symbols.size()) && (_symbols[symbol.Id] != nullptr)) && "Symbol not found!");
+    if ((_symbols.size() <= symbol.Id) || (_symbols[symbol.Id] == nullptr))
+        //return ErrorCode::SYMBOL_NOT_FOUND;
+        return;
+
+    // Get the symbol by Id
+    Symbol* symbol_ptr = _symbols[symbol.Id];
+
+    // Resize the order book container
+    if (_order_books.size() <= symbol.Id)
+        _order_books.resize(symbol.Id + 1, nullptr);
+
+    // Create a new order book
+    OrderBook* order_book_ptr = _order_book_pool.Create(*this, *symbol_ptr);
+
+    // Insert the order book
+    assert((_order_books[symbol.Id] == nullptr) && "Duplicate order book detected!");
+    if (_order_books[symbol.Id] != nullptr)
+    {
+        // Release the order book
+        _order_book_pool.Release(order_book_ptr);
+        return ErrorCode::ORDER_BOOK_DUPLICATE;
+    }
+    _order_books[symbol.Id] = order_book_ptr;
+
+    // Call the corresponding handler
+    _market_handler.onAddOrderBook(*order_book_ptr);
+
+    return ErrorCode::OK;
+}
+
+void AddSymbol(const Symbol& symbol)
+{
+    // Resize the symbol container
+    if (_symbols.size() <= symbol.Id)
+        _symbols.resize(symbol.Id + 1, nullptr);
+
+    // Create a new symbol
+    Symbol* symbol_ptr = _symbol_pool.Create(symbol);
+
+    // Insert the symbol
+    assert((_symbols[symbol.Id] == nullptr) && "Duplicate symbol detected!");
+    if (_symbols[symbol.Id] != nullptr)
+    {
+        // Release the symbol
+        _symbol_pool.Release(symbol_ptr);
+        //return ErrorCode::SYMBOL_DUPLICATE;
+        return;
+    }
+    _symbols[symbol.Id] = symbol_ptr;
+
+    // Call the corresponding handler
+   // _market_handler.onAddSymbol(*symbol_ptr);
+     return;
+    //return ErrorCode::OK;
+}
 
 
+OrderBook* GetOrderBook(uint32_t id) const noexcept
+{
+    return ((id < _order_books.size()) ? _order_books[id] : nullptr);
+}
 
+void AddOrder(OrderNode* order_ptr)
+{
+    // Find the price level for the order
+    LevelNode* level_ptr = order_ptr->IsBuy() ? (LevelNode*)GetBid(order_ptr->Price) : (LevelNode*)GetAsk(order_ptr->Price);
+
+    // Create a new price level if no one found
+    UpdateType update = UpdateType::UPDATE;
+    if (level_ptr == nullptr)
+    {
+        level_ptr = AddLevel(order_ptr);
+        //update = UpdateType::ADD;
+    }
+
+    // Link the new order to the orders list of the price level
+    level_ptr->OrderList.push_back(*order_ptr);
+    ++level_ptr->Orders;
+
+    // Cache the price level in the given order
+    order_ptr->Level = level_ptr;
+
+    // Price level was changed. Return top of the book modification flag.
+    //return LevelUpdate(update, *order_ptr->Level, (order_ptr->Level == (order_ptr->IsBuy() ? _best_bid : _best_ask)));
+}
 
 inline void AddMessage::processMessage(void* buffer,uint32_t size, std::ofstream& outputFile)
 {
@@ -90,6 +181,28 @@ inline void AddMessage::processMessage(void* buffer,uint32_t size, std::ofstream
     data += ReadBigEndian(data,_price);
     this->price_ = _price/10000;
     // map1.emplace(this->orderrefno_, this);
+
+   // const char name[8] = "test";
+    Symbol symbol = { id, name };
+    if(_symbols[symbol.id]==nulptr)
+    { AddSymbol(symbol);
+    AddOrderBook(symbol);
+    }
+
+    OrderBook* order_book_ptr = (OrderBook*)GetOrderBook(order.SymbolId);
+    if (order_book_ptr == nullptr)
+        return ErrorCode::ORDER_BOOK_NOT_FOUND;
+
+    Order new_order(order);
+    OrderNode* order_ptr = _order_pool.Create(new_order);
+    _orders.insert(std::make_pair(order_ptr->Id, order_ptr))
+
+
+    // Call the corresponding handler
+    //_market_handler.onAddOrder(new_order);
+     
+     
+      
     this->map1->push_back(this);
 
    
